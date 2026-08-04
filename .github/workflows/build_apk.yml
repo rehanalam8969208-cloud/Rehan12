@@ -24,23 +24,27 @@ jobs:
       with:
         channel: 'stable'
 
-    - name: Build Complete Project Structure
+    - name: Build Project Structure & APK
       run: |
-        # Create a fresh Flutter project in a temporary directory
-        flutter create --org=com.rehan temp_app
+        # 1. Create a clean Flutter project template
+        flutter create temp_app
         
-        # Copy custom pubspec.yaml and lib directory into the project
-        cp pubspec.yaml temp_app/pubspec.yaml
-        cp -r lib/* temp_app/lib/
+        # 2. Copy pubspec.yaml if present
+        if [ -f pubspec.yaml ]; then
+          cp pubspec.yaml temp_app/pubspec.yaml
+        fi
         
-        # Move into project directory
+        # 3. Copy custom Dart files from lib/
+        if [ -d lib ]; then
+          cp -r lib/* temp_app/lib/
+        fi
+        
+        # 4. Build APK
         cd temp_app
-        
-        # Get dependencies and build APK
         flutter pub get
-        flutter build apk --release --no-tree-shake-icons
+        flutter build apk --release --no-tree-shake-icons --no-pub
         
-        # Move generated APK back to main folder
+        # 5. Move APK file
         mkdir -p ../build_output
         cp build/app/outputs/flutter-apk/app-release.apk ../build_output/app-release.apk
 
@@ -49,4 +53,3 @@ jobs:
       with:
         name: app-release
         path: build_output/app-release.apk
-        
