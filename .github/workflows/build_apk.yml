@@ -26,30 +26,31 @@ jobs:
 
     - name: Build Project Structure & APK
       run: |
-        # 1. Create a clean Flutter project template
+        # 1. Create clean project
         flutter create temp_app
         
-        # 2. Copy pubspec.yaml if present
+        # 2. Copy pubspec.yaml
         if [ -f pubspec.yaml ]; then
           cp pubspec.yaml temp_app/pubspec.yaml
         fi
         
-        # 3. Copy custom Dart files from lib/
+        # 3. Copy custom Dart files
         if [ -d lib ]; then
           cp -r lib/* temp_app/lib/
         fi
         
-        # 4. Build APK
+        # 4. Build DEBUG APK (Skip release signing issues)
         cd temp_app
         flutter pub get
-        flutter build apk --release --no-tree-shake-icons --no-pub
+        flutter build apk --debug
         
         # 5. Move APK file
         mkdir -p ../build_output
-        cp build/app/outputs/flutter-apk/app-release.apk ../build_output/app-release.apk
+        cp build/app/outputs/flutter-apk/app-debug.apk ../build_output/app-debug.apk
 
     - name: Upload APK Artifact
       uses: actions/upload-artifact@v4
       with:
-        name: app-release
-        path: build_output/app-release.apk
+        name: app-debug
+        path: build_output/app-debug.apk
+        
