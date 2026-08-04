@@ -1,54 +1,43 @@
-import 'package:flutter/material.dart';
-import 'package:just_audio/just_audio.dart';
-import 'package:on_audio_query_v2/on_audio_query_v2.dart';
+name: Build Android APK
 
-class AudioController extends ChangeNotifier {
-  final AudioPlayer audioPlayer = AudioPlayer();
-  final OnAudioQuery audioQuery = OnAudioQuery();
+on:
+  push:
+    branches: [ "main" ]
+  workflow_dispatch:
 
-  List<SongModel> songs = [];
-  int currentSongIndex = -1;
-  bool isPlaying = false;
+jobs:
+  build:
+    runs-on: ubuntu-latest
 
-  AudioController() {
-    audioPlayer.playerStateStream.listen((state) {
-      isPlaying = state.playing;
-      notifyListeners();
-    });
-  }
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
 
-  Future<void> fetchSongs() async {
-    bool permissionStatus = await audioQuery.permissionsStatus();
-    if (!permissionStatus) {
-      await audioQuery.permissionsRequest();
-    }
-    songs = await audioQuery.querySongs(
-      sortType: null,
-      orderType: OrderType.ASC_OR_SMALLER,
-      uriType: UriType.EXTERNAL,
-      ignoreCase: true,
-    );
-    notifyListeners();
-  }
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
 
-  void playSong(int index) {
-    currentSongIndex = index;
-    try {
-      audioPlayer.setAudioSource(
-        AudioSource.uri(Uri.parse(songs[index].uri!)),
-      );
-      audioPlayer.play();
-      notifyListeners();
-    } catch (e) {
-      debugPrint("Error playing audio: $e");
-    }
-  }
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: 'stable'
 
-  void togglePlayPause() {
-    if (isPlaying) {
-      audioPlayer.pause();
-    } else {
-      audioPlayer.play();
-    }
-  }
-}
+      - name: Build App
+        run: |
+          flutter create temp_app
+          if [ -f pubspec.yaml ]; then cp pubspec.yaml temp_app/pubspec.yaml; fi
+          if [ -d lib ]; then cp -r lib/* temp_app/lib/; fi
+          cd temp_app
+          flutter pub get
+          flutter build apk --debug
+          mkdir -p ../build_output
+          cp build/app/outputs/flutter-apk/app-debug.apk ../build_output/app-debug.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug
+          path: build_output/app-debug.apk
+          
