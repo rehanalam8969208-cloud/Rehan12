@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:on_audio_query/on_audio_query.dart';
+import 'package:on_audio_query_v2/on_audio_query_v2.dart';
 import 'package:provider/provider.dart';
 import 'audio_controller.dart';
 
